@@ -1,0 +1,19 @@
+{
+  "name": "aseapi",
+  "version": "1.0.0",
+  "dependencies": [
+    {
+      "name": "openssl"
+    },
+    {
+      "name": "poco",
+      "features": [
+        "netssl"
+      ]
+    },
+    {
+      "name": "detours"
+    }
+  ],
+  "builtin-baseline": "465ceb72836e0c8675cf37517a19e0694bce250f"
+}

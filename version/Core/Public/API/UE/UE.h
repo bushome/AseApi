@@ -2,6 +2,7 @@
 
 #include <comdef.h>
 #include <xmmintrin.h>
+#include <unordered_map>
 
 #include "Crc.h"
 #include "Containers/TArray.h"
@@ -619,6 +620,78 @@ struct FObjectInstancingGraph
 	TMap<UObject *, UObject *, FDefaultSetAllocator, TDefaultMapKeyFuncs<UObject *, UObject *, 0> > SourceToDestinationMap;*/
 };
 
+namespace API
+{
+	// map shared between threads
+	template <typename Key, typename Value>
+	class SharedCache
+	{
+	public:
+		constexpr SharedCache() noexcept = default;
+		SharedCache(const SharedCache&) = delete;
+		SharedCache& operator=(const SharedCache&) = delete;
+
+		~SharedCache()
+		{
+			delete map_;
+		}
+
+		bool Find(const Key& key, Value& value)
+		{
+			Lock lock(&lock_, false);
+			if (map_ == nullptr)
+				return false;
+
+			const auto iter = map_->find(key);
+			if (iter == map_->end())
+				return false;
+
+			value = iter->second;
+			return true;
+		}
+
+		void Set(const Key& key, const Value& value)
+		{
+			Lock lock(&lock_, true);
+			if (map_ == nullptr)
+				map_ = new std::unordered_map<Key, Value>();
+
+			(*map_)[key] = value;
+		}
+
+		void Erase(const Key& key)
+		{
+			Lock lock(&lock_, true);
+			if (map_ != nullptr)
+				map_->erase(key);
+		}
+
+	private:
+		struct Lock
+		{
+			Lock(SRWLOCK* lock, bool exclusive)
+				: lock_(lock), exclusive_(exclusive)
+			{
+				exclusive_ ? AcquireSRWLockExclusive(lock_) : AcquireSRWLockShared(lock_);
+			}
+
+			~Lock()
+			{
+				exclusive_ ? ReleaseSRWLockExclusive(lock_) : ReleaseSRWLockShared(lock_);
+			}
+
+			Lock(const Lock&) = delete;
+			Lock& operator=(const Lock&) = delete;
+
+			SRWLOCK* lock_;
+			bool exclusive_;
+		};
+
+		SRWLOCK lock_ = SRWLOCK_INIT;
+		std::unordered_map<Key, Value>* map_ = nullptr;
+	};
+}
+
 struct Globals
 {
 	//void __fastcall GetObjectsOfClass(UClass *ClassToLookFor, TArray<UObject *,FDefaultAllocator> *Results, bool bIncludeDerivedClasses, EObjectFlags ExclusionFlags)
@@ -673,27 +746,75 @@ struct Globals
 		return _class != nullptr && (_class->ClassCastFlagsField() & flags_value) == flags_value;
 	}
 
-	static DataValue<UEngine*> GEngine() { return { "Global.GEngine" }; }
+	static DataValue<UEngine*> GEngine()
+	{
+		static NativeDataAddress address{ "Global.GEngine" };
+		return { address };
+	}
 
-	static DataValue<FUObjectArray> GUObjectArray() { return { "Global.GUObjectArray" }; }
+	static DataValue<FUObjectArray> GUObjectArray()
+	{
+		static NativeDataAddress address{ "Global.GUObjectArray" };
+		return { address };
+	}
 
 	static FORCEINLINE UClass* FindClass(const std::string& name)
 	{
-		for (auto i = 0; i < Globals::GUObjectArray()().ObjObjects.NumElements; i++)
+		static NativeFieldOffset class_field{ "UObjectBase.Class" };
+		static NativeFieldOffset cast_flags_field{ "UClass.ClassCastFlags" };
+		intptr_t class_offset = 0;
+		intptr_t cast_flags_offset = 0;
+		if (!class_field.TryGet(class_offset) || !cast_flags_field.TryGet(cast_flags_offset))
+			return nullptr;
+
+		auto& objects = Globals::GUObjectArray()().ObjObjects;
+		const auto class_flag = static_cast<unsigned long long>(ClassCastFlags::CASTCLASS_UClass);
+
+		const auto is_class_named = [&](UObject* obj)
 		{
-			auto obj = Globals::GUObjectArray()().ObjObjects.GetObjectPtr(i)->Object;
-			if (obj != nullptr)
+			auto* obj_class = *reinterpret_cast<UClass**>(reinterpret_cast<char*>(obj) + class_offset);
+			if (obj_class == nullptr || (*reinterpret_cast<unsigned long long*>(reinterpret_cast<char*>(obj_class) + cast_flags_offset) & class_flag) == 0)
+				return false;
+
+			FString full_name;
+			obj->GetFullName(&full_name, nullptr);
+			return name == full_name.ToString();
+		};
+
+		// only valid while the slot still holds that class
+		FindClassEntry cached{};
+		if (FindClassCache.Find(name, cached))
+		{
+			auto* item = cached.Index < objects.NumElements ? objects.GetObjectPtr(cached.Index) : nullptr;
+			if (item != nullptr && item->Object == cached.Class && cached.Class != nullptr && is_class_named(cached.Class))
+				return reinterpret_cast<UClass*>(cached.Class);
+
+			FindClassCache.Erase(name);
+		}
+
+		for (auto i = 0; i < objects.NumElements; i++)
+		{
+			auto* item = objects.GetObjectPtr(i);
+			auto obj = item != nullptr ? item->Object : nullptr;
+			if (obj == nullptr)
+				continue;
+
+			if (is_class_named(obj))
 			{
-				FString full_name;
-				obj->GetFullName(&full_name, nullptr);
-				if (name == full_name.ToString())
-				{
-					return (UClass*)obj;
-				}
+				FindClassCache.Set(name, { obj, i });
+				return (UClass*)obj;
 			}
 		}
 		return nullptr;
 	}
+
+	struct FindClassEntry
+	{
+		UObject* Class;
+		int Index;
+	};
+
+	inline static API::SharedCache<std::string, FindClassEntry> FindClassCache;
 };
 
 template <>
