@@ -1314,6 +1314,9 @@ struct UPrimalItem : UObject
 
 struct FItemNetInfo
 {
+	// Native layout from the Pre-Aquatica dedicated server PDB (Steam build 13834083).
+	alignas(8) unsigned char storage_[432]{};
+
 	TSubclassOf<UPrimalItem>& ItemArchetypeField() { return *GetNativePointerField<TSubclassOf<UPrimalItem>*>(this, "FItemNetInfo.ItemArchetype"); }
 	FItemNetID& ItemIDField() { return *GetNativePointerField<FItemNetID*>(this, "FItemNetInfo.ItemID"); }
 	unsigned int& ItemQuantityField() { return *GetNativePointerField<unsigned int*>(this, "FItemNetInfo.ItemQuantity"); }
@@ -1387,6 +1390,9 @@ struct FItemNetInfo
 
 struct FItemStatInfo
 {
+	// Native layout from the Pre-Aquatica dedicated server PDB (Steam build 13834083).
+	alignas(4) unsigned char storage_[36]{};
+
 	int& DefaultModifierValueField() { return *GetNativePointerField<int*>(this, "FItemStatInfo.DefaultModifierValue"); }
 	int& RandomizerRangeOverrideField() { return *GetNativePointerField<int*>(this, "FItemStatInfo.RandomizerRangeOverride"); }
 	float& RandomizerRangeMultiplierField() { return *GetNativePointerField<float*>(this, "FItemStatInfo.RandomizerRangeMultiplier"); }

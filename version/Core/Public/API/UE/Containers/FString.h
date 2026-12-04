@@ -1635,9 +1635,15 @@ public:
 		if constexpr (!TIsCharType<T>::Value)
 			static_assert(TIsCharType<T>::Value, "format must be a char or wchar_t");
 
-		auto formatted_msg = fmt::format(format, std::forward<Args>(args)...);
-
-		return FString(formatted_msg.c_str());
+		try
+		{
+			const auto formatted_msg = fmt::format(format, std::forward<Args>(args)...);
+			return FString(formatted_msg.c_str());
+		}
+		catch (const fmt::FormatError&)
+		{
+			return FString(format);
+		}
 	}
 
 	
@@ -1645,8 +1651,12 @@ public:
 
 FORCEINLINE uint32 GetTypeHash(const FString& Thing)
 {
+#if defined(ATLAS_GAME)
 	uint32 Hash = FCrc::MemCrc32(&Thing, sizeof(FString));
 	return Hash;
+#else
+	return FCrc::Strihash_DEPRECATED(*Thing);
+#endif
 }
 
 template<>

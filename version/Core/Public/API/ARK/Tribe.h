@@ -20,6 +20,34 @@ struct FTribeGovernment
 
 struct FTribeData
 {
+	// Native layout from the Pre-Aquatica dedicated server PDB (Steam build 13834083).
+	alignas(8) unsigned char storage_[320]{};
+
+	FTribeData()
+	{
+		static NativeFunction ctor{ "FTribeData.FTribeData()" };
+		NativeCall<void>(this, ctor);
+	}
+
+	FTribeData(const FTribeData& other)
+	{
+		static NativeFunction copy{ "FTribeData.FTribeData(const FTribeData&)" };
+		NativeCall<void, const FTribeData*>(this, copy, &other);
+	}
+
+	~FTribeData()
+	{
+		static NativeFunction dtor{ "FTribeData.~FTribeData" };
+		NativeCall<void>(this, dtor);
+	}
+
+	FTribeData& operator=(const FTribeData& other)
+	{
+		static NativeFunction assign{ "FTribeData.operator=" };
+		NativeCall<FTribeData*, const FTribeData*>(this, assign, &other);
+		return *this;
+	}
+
 	FString& TribeNameField() { return *GetNativePointerField<FString*>(this, "FTribeData.TribeName"); }
 	long double& LastNameChangeTimeField() { return *GetNativePointerField<long double*>(this, "FTribeData.LastNameChangeTime"); }
 	unsigned int& OwnerPlayerDataIDField() { return *GetNativePointerField<unsigned int*>(this, "FTribeData.OwnerPlayerDataID"); }
@@ -62,6 +90,9 @@ struct FTribeData
 
 struct FTribeWar
 {
+	// Native layout from the Pre-Aquatica dedicated server PDB (Steam build 13834083).
+	alignas(8) unsigned char storage_[48]{};
+
 	int& EnemyTribeIDField() { return *GetNativePointerField<int*>(this, "FTribeWar.EnemyTribeID"); }
 	int& StartDayNumberField() { return *GetNativePointerField<int*>(this, "FTribeWar.StartDayNumber"); }
 	int& EndDayNumberField() { return *GetNativePointerField<int*>(this, "FTribeWar.EndDayNumber"); }
@@ -83,6 +114,9 @@ struct FTribeWar
 
 struct FTribeRankGroup
 {
+	// Native layout from the Pre-Aquatica dedicated server PDB (Steam build 13834083).
+	alignas(8) unsigned char storage_[40]{};
+
 	FString& RankGroupNameField() { return *GetNativePointerField<FString*>(this, "FTribeRankGroup.RankGroupName"); }
 	char& RankGroupRankField() { return *GetNativePointerField<char*>(this, "FTribeRankGroup.RankGroupRank"); }
 	char& InventoryRankField() { return *GetNativePointerField<char*>(this, "FTribeRankGroup.InventoryRank"); }

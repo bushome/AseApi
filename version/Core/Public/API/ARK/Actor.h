@@ -35,7 +35,7 @@ struct FChatMessage
 	{
 	}
 
-	FChatMessage(FChatMessage* __that) { NativeCall<void, FChatMessage *>(this, "FChatMessage.FChatMessage", __that); }
+	FChatMessage(FChatMessage* __that) { static NativeFunction f{ "FChatMessage.FChatMessage(const FChatMessage&)" }; NativeCall<void, FChatMessage *>(this, f, __that); }
 	FChatMessage* operator=(FChatMessage* __that) { return NativeCall<FChatMessage *, FChatMessage *>(this, "FChatMessage.operator=", __that); }
 };
 
@@ -103,24 +103,31 @@ struct FItemSetup
 struct __declspec(align(8)) FDinoSetup
 {
 	TSubclassOf<APrimalDinoCharacter> DinoType;
+	char DinoSoftReference[32];
 	FString DinoBlueprintPath;
 	FString DinoName;
 	int DinoLevel;
-	char BasePointsPerStat[12];
-	char PlayerAddedPointsPerStat[12];
+	unsigned char BasePointsPerStat[12];
+	unsigned char PlayerAddedPointsPerStat[12];
 	FVector SpawnOffset;
 	TEnumAsByte<enum EDinoTamedOrder::Type> DinoState;
 	TArray<TEnumAsByte<enum EPrimalCharacterStatusValue::Type>> PrioritizeStats;
 	TArray<FItemSetup> TamedDinoInventory;
 	TSubclassOf<UPrimalItem> SaddleType;
+	char SaddleSoftReference[32];
 	FString SaddleBlueprintPath;
 	float SaddleQuality;
 	float SaddleMinRandomQuality;
+	float RandomWeight;
 	unsigned __int32 bIsTamed : 1;
 	unsigned __int32 bIgnoreMaxTameLimit : 1;
+	unsigned __int32 bPreventSpawningAtTameLimit : 1;
 	unsigned __int32 bBlockTamedDialog : 1;
 	unsigned __int32 bAutoEquipSaddle : 1;
 	unsigned __int32 bUseFixedSpawnLevel : 1;
+	float WildRandomScaleOverride;
+	float DinoImprintingQuality;
+	bool bNetInfoFromClient;
 };
 
 struct FPlayerDeathReason
@@ -198,6 +205,7 @@ struct FPrimalPlayerCharacterConfigStructReplicated
 
 struct FPrimalCharacterStatusValueModifier
 {
+	TWeakObjectPtr<AActor> Instigator;
 	EPrimalCharacterStatusValue::Type ValueType;
 	EPrimalCharacterStatusValue::Type StopOnValueNearMax;
 	float AmountToAdd;
@@ -235,6 +243,7 @@ struct FARKDinoData
 	TArray<unsigned char> DinoData;
 	FString DinoNameInMap;
 	FString DinoName;
+	bool bNetInfoFromClient;
 };
 
 struct FDinoBaseLevelWeightEntry
@@ -304,6 +313,7 @@ struct FNPCSpawnEntry
 	float ManualSpawnPointSpreadRadius;
 	float WaterOnlySpawnMinimumWaterHeight;
 	float MaximumWaterHeight;
+	TSubclassOf<UPrimalColorSet> ColorSets;
 	TArray<FNPCDifficultyLevelRange> NPCDifficultyLevelRanges;
 	float LevelDifficultyTestOverride;
 	float SpawnMinDistanceFromStructuresMultiplier;
@@ -323,6 +333,8 @@ struct FNPCSpawnLimit
 
 struct __declspec(align(8)) UNPCSpawnEntriesContainer : UObject
 {
+	// UObject base size in the Pre-Aquatica dedicated server PDB (Steam build 13834083).
+	unsigned char UObjectData[40];
 	TArray<FNPCSpawnEntry> NPCSpawnEntries;
 	TArray<FNPCSpawnLimit> NPCSpawnLimits;
 	float MaxDesiredNumEnemiesMultiplier;
@@ -388,6 +400,7 @@ struct FArkTributePlayerDataListing
 	FString PlayerStats[12];
 	bool bWasAllowDPCUpload;
 	FString UploadingServerMapName;
+	FString UploadingServerName;
 	bool bWithItems;
 	unsigned int ItemCount;
 	float Version;
@@ -401,6 +414,7 @@ struct FArkTributePlayerData : FArkTributeEntity
 	FString PlayerName;
 	FString PlayerStats[12];
 	FString UploadingServerMapName;
+	FString UploadingServerName;
 	bool bWasAllowDPCUpload;
 	bool bWithItems;
 	unsigned int ItemCount;
@@ -1554,7 +1568,7 @@ struct UShooterCheatManager : UCheatManager
 	void TestSteamRefreshItems() { NativeCall<void>(this, "UShooterCheatManager.TestSteamRefreshItems"); }
 	void AddItemToAllClustersInventory(FString UserId, int MasterIndexNum) { NativeCall<void, FString, int>(this, "UShooterCheatManager.AddItemToAllClustersInventory", UserId, MasterIndexNum); }
 	void GiveItemNum(int masterIndexNum, int quantityOverride, float qualityOverride, bool bForceBlueprint) { NativeCall<void, int, int, float, bool>(this, "UShooterCheatManager.GiveItemNum", masterIndexNum, quantityOverride, qualityOverride, bForceBlueprint); }
-	void GiveItem(FString* blueprintPath, int quantityOverride, float qualityOverride, bool bForceBlueprint) { NativeCall<void, FString*, int, float, bool>(this, "UShooterCheatManager.GiveItem", blueprintPath, quantityOverride, qualityOverride, bForceBlueprint); }
+	void GiveItem(FString* blueprintPath, int quantityOverride, float qualityOverride, bool bForceBlueprint) { static NativeFunction f{ "UShooterCheatManager.GiveItem" }; NativeCall<void, FString*, int, float, bool>(this, f, blueprintPath, quantityOverride, qualityOverride, bForceBlueprint); }
 	static void GiveAllItemsInSet(AShooterPlayerController* Controller, TArray<FItemCount>* Items) { NativeCall<void, AShooterPlayerController*, TArray<FItemCount>*>(nullptr, "UShooterCheatManager.GiveAllItemsInSet", Controller, Items); }
 	static float QualityNameToFloat(FName QualityName) { return NativeCall<float, FName>(nullptr, "UShooterCheatManager.QualityNameToFloat", QualityName); }
 	void GiveArmorSet(FName Tier, FName QualityName) { NativeCall<void, FName, FName>(this, "UShooterCheatManager.GiveArmorSet", Tier, QualityName); }
@@ -2136,9 +2150,9 @@ struct APlayerController : AController
 	bool DeprojectMousePositionToWorld(FVector* WorldLocation, FVector* WorldDirection) { return NativeCall<bool, FVector*, FVector*>(this, "APlayerController.DeprojectMousePositionToWorld", WorldLocation, WorldDirection); }
 	bool DeprojectScreenPositionToWorld(float ScreenX, float ScreenY, FVector* WorldLocation, FVector* WorldDirection) { return NativeCall<bool, float, float, FVector*, FVector*>(this, "APlayerController.DeprojectScreenPositionToWorld", ScreenX, ScreenY, WorldLocation, WorldDirection); }
 	bool ProjectWorldLocationToScreen(FVector WorldLocation, FVector2D* ScreenLocation, FVector* Out_ViewLocation, FBox2D* Out_ViewRect, bool* Out_bIsScreenLocationInsideViewRect) { return NativeCall<bool, FVector, FVector2D*, FVector*, FBox2D*, bool*>(this, "APlayerController.ProjectWorldLocationToScreen", WorldLocation, ScreenLocation, Out_ViewLocation, Out_ViewRect, Out_bIsScreenLocationInsideViewRect); }
-	bool GetHitResultAtScreenPosition(FVector2D ScreenPosition, ECollisionChannel TraceChannel, bool bTraceComplex, FHitResult* HitResult) { return NativeCall<bool, FVector2D, ECollisionChannel, bool, FHitResult*>(this, "APlayerController.GetHitResultAtScreenPosition", ScreenPosition, TraceChannel, bTraceComplex, HitResult); }
-	bool GetHitResultAtScreenPosition(FVector2D ScreenPosition, ETraceTypeQuery TraceChannel, bool bTraceComplex, FHitResult* HitResult) { return NativeCall<bool, FVector2D, ETraceTypeQuery, bool, FHitResult*>(this, "APlayerController.GetHitResultAtScreenPosition", ScreenPosition, TraceChannel, bTraceComplex, HitResult); }
-	bool GetHitResultAtScreenPosition(FVector2D ScreenPosition, TArray<TEnumAsByte<enum EObjectTypeQuery>>* ObjectTypes, bool bTraceComplex, FHitResult* HitResult) { return NativeCall<bool, FVector2D, TArray<TEnumAsByte<enum EObjectTypeQuery>>*, bool, FHitResult*>(this, "APlayerController.GetHitResultAtScreenPosition", ScreenPosition, ObjectTypes, bTraceComplex, HitResult); }
+	bool GetHitResultAtScreenPosition(FVector2D ScreenPosition, ECollisionChannel TraceChannel, bool bTraceComplex, FHitResult* HitResult) { static NativeFunction f{ "APlayerController.GetHitResultAtScreenPosition(const FVector2D,const ECollisionChannel,bool,FHitResult&)const" }; return NativeCall<bool, FVector2D, ECollisionChannel, bool, FHitResult*>(this, f, ScreenPosition, TraceChannel, bTraceComplex, HitResult); }
+	bool GetHitResultAtScreenPosition(FVector2D ScreenPosition, ETraceTypeQuery TraceChannel, bool bTraceComplex, FHitResult* HitResult) { static NativeFunction f{ "APlayerController.GetHitResultAtScreenPosition(const FVector2D,const ETraceTypeQuery,bool,FHitResult&)const" }; return NativeCall<bool, FVector2D, ETraceTypeQuery, bool, FHitResult*>(this, f, ScreenPosition, TraceChannel, bTraceComplex, HitResult); }
+	bool GetHitResultAtScreenPosition(FVector2D ScreenPosition, TArray<TEnumAsByte<enum EObjectTypeQuery>>* ObjectTypes, bool bTraceComplex, FHitResult* HitResult) { static NativeFunction f{ "APlayerController.GetHitResultAtScreenPosition(const FVector2D,const TArray<TEnumAsByte<enum EObjectTypeQuery>,FDefaultAllocator>&,bool,FHitResult&)const" }; return NativeCall<bool, FVector2D, TArray<TEnumAsByte<enum EObjectTypeQuery>>*, bool, FHitResult*>(this, f, ScreenPosition, ObjectTypes, bTraceComplex, HitResult); }
 	void PlayerTick(float DeltaTime) { NativeCall<void, float>(this, "APlayerController.PlayerTick", DeltaTime); }
 	void FlushPressedKeys() { NativeCall<void>(this, "APlayerController.FlushPressedKeys"); }
 	bool InputKey(FKey Key, EInputEvent EventType, float AmountDepressed, bool bGamepad) { return NativeCall<bool, FKey, EInputEvent, float, bool>(this, "APlayerController.InputKey", Key, EventType, AmountDepressed, bGamepad); }
@@ -2759,7 +2773,7 @@ struct AShooterPlayerController : ABasePlayerController
 	void ClientShowSpawnUI_Implementation(float Delay) { NativeCall<void, float>(this, "AShooterPlayerController.ClientShowSpawnUI_Implementation", Delay); }
 	void ClientShowCharacterCreationUI_Implementation(bool bShowDownloadCharacter) { NativeCall<void, bool>(this, "AShooterPlayerController.ClientShowCharacterCreationUI_Implementation", bShowDownloadCharacter); }
 	AActor* SpawnActor(FString* blueprintPath, float spawnDistance, float spawnYOffset, float ZOffset, bool bDoDeferBeginPlay) { return NativeCall<AActor*, FString*, float, float, float, bool>(this, "AShooterPlayerController.SpawnActor", blueprintPath, spawnDistance, spawnYOffset, ZOffset, bDoDeferBeginPlay); }
-	bool GiveItem(TArray<UPrimalItem*>* outItems, FString* blueprintPath, int quantityOverride, float qualityOverride, bool bForceBlueprint, bool bAutoEquip, float MinRandomQuality) { return NativeCall<bool, TArray<UPrimalItem*>*, FString*, int, float, bool, bool, float>(this, "AShooterPlayerController.GiveItem", outItems, blueprintPath, quantityOverride, qualityOverride, bForceBlueprint, bAutoEquip, MinRandomQuality); }
+	bool GiveItem(TArray<UPrimalItem*>* outItems, FString* blueprintPath, int quantityOverride, float qualityOverride, bool bForceBlueprint, bool bAutoEquip, float MinRandomQuality) { static NativeFunction f{ "AShooterPlayerController.GiveItem(TArray<UPrimalItem*,FDefaultAllocator>&,const FString&,int,float,bool,bool,float)" }; return NativeCall<bool, TArray<UPrimalItem*>*, FString*, int, float, bool, bool, float>(this, f, outItems, blueprintPath, quantityOverride, qualityOverride, bForceBlueprint, bAutoEquip, MinRandomQuality); }
     bool GiveFast(FName* blueprintPath, int quantityOverride, float qualityOverride, bool bForceBlueprint, float MinRandomQuality) { return NativeCall<bool, FName*, int, float, bool, float>(this, "AShooterPlayerController.GiveFast", blueprintPath, quantityOverride, qualityOverride, bForceBlueprint, MinRandomQuality); }
 	bool GiveSlotItem(FString* blueprintPath, int slotNum, int quantityOverride) { return NativeCall<bool, FString*, int, int>(this, "AShooterPlayerController.GiveSlotItem", blueprintPath, slotNum, quantityOverride); }
 	bool GiveSlotItemNum(int masterIndexNum, int slotNum, int quantityOverride) { return NativeCall<bool, int, int, int>(this, "AShooterPlayerController.GiveSlotItemNum", masterIndexNum, slotNum, quantityOverride); }
@@ -2877,8 +2891,9 @@ struct AShooterPlayerController : ABasePlayerController
 	void ClientSetArkTributeLimits_Implementation(bool LimitItems, bool LimitDinos, bool LimitCharacters, int MaxItems, int MaxDinos, int MaxCharacters) { NativeCall<void, bool, bool, bool, int, int, int>(this, "AShooterPlayerController.ClientSetArkTributeLimits_Implementation", LimitItems, LimitDinos, LimitCharacters, MaxItems, MaxDinos, MaxCharacters); }
 	void ServerLoadArkInventoryItems_Implementation(TArray<FItemNetInfo>* ArkInventoryItemsInfo, bool bFinalBatch) { NativeCall<void, TArray<FItemNetInfo>*, bool>(this, "AShooterPlayerController.ServerLoadArkInventoryItems_Implementation", ArkInventoryItemsInfo, bFinalBatch); }
 	void ServerAsyncLoadArkInventoryItems_Implementation(TArray<FItemNetInfo>* ArkInventoryItemsInfo, bool bFinalBatch) { NativeCall<void, TArray<FItemNetInfo>*, bool>(this, "AShooterPlayerController.ServerAsyncLoadArkInventoryItems_Implementation", ArkInventoryItemsInfo, bFinalBatch); }
-	void GetTamedDinosNearBy(TArray<TWeakObjectPtr<APrimalDinoCharacter>>* Dinos) { NativeCall<void, TArray<TWeakObjectPtr<APrimalDinoCharacter>>*>(this, "AShooterPlayerController.GetTamedDinosNearBy", Dinos); }
-	void GetTamedDinosNearBy(TArray<TWeakObjectPtr<APrimalDinoCharacter>>* Dinos, float RangeRadius) { NativeCall<void, TArray<TWeakObjectPtr<APrimalDinoCharacter>>*, float>(this, "AShooterPlayerController.GetTamedDinosNearBy", Dinos, RangeRadius); }
+	void GetTamedDinosNearBy(TArray<TWeakObjectPtr<APrimalDinoCharacter>>* Dinos) { static NativeFunction f{ "AShooterPlayerController.GetTamedDinosNearBy(TArray<TWeakObjectPtr<APrimalDinoCharacter,FWeakObjectPtr,FIndexToObject>,FDefaultAllocator>&)" }; NativeCall<void, TArray<TWeakObjectPtr<APrimalDinoCharacter>>*>(this, f, Dinos); }
+	void GetTamedDinosNearBy(TArray<TWeakObjectPtr<APrimalDinoCharacter>>* Dinos, float RangeRadius, FVector Location) { static NativeFunction f{ "AShooterPlayerController.GetTamedDinosNearBy(TArray<TWeakObjectPtr<APrimalDinoCharacter,FWeakObjectPtr,FIndexToObject>,FDefaultAllocator>&,float,FVector)" }; NativeCall<void, TArray<TWeakObjectPtr<APrimalDinoCharacter>>*, float, FVector>(this, f, Dinos, RangeRadius, Location); }
+	[[deprecated("the radius is ignored, use GetTamedDinosNearBy(Dinos, RangeRadius, Location)")]] void GetTamedDinosNearBy(TArray<TWeakObjectPtr<APrimalDinoCharacter>>* Dinos, float RangeRadius) { ReportDeprecatedApiUse("AShooterPlayerController.GetTamedDinosNearBy(Dinos, RangeRadius)"); (void)RangeRadius; GetTamedDinosNearBy(Dinos); }
 	bool IsTamedDinoNearBy(APrimalDinoCharacter* Dino, float RangeRadius) { return NativeCall<bool, APrimalDinoCharacter*, float>(this, "AShooterPlayerController.IsTamedDinoNearBy", Dino, RangeRadius); }
 	void TestSteamRefreshItems() { NativeCall<void>(this, "AShooterPlayerController.TestSteamRefreshItems"); }
 	void ServerSendArkDataPayloadBegin_Implementation(FGuid ID, EPrimalARKTributeDataType::Type ArkDataType, FString* DataClass, FString* TagName, FString* Name, TArray<FString>* DataStats, unsigned int ID1, unsigned int ID2) { NativeCall<void, FGuid, EPrimalARKTributeDataType::Type, FString*, FString*, FString*, TArray<FString>*, unsigned int, unsigned int>(this, "AShooterPlayerController.ServerSendArkDataPayloadBegin_Implementation", ID, ArkDataType, DataClass, TagName, Name, DataStats, ID1, ID2); }
@@ -8502,7 +8517,7 @@ struct APrimalWorldSettings : AWorldSettings
 	float& LatitudeScaleField() { return *GetNativePointerField<float*>(this, "APrimalWorldSettings.LatitudeScale"); }
 	float& LongitudeOriginField() { return *GetNativePointerField<float*>(this, "APrimalWorldSettings.LongitudeOrigin"); }
 	float& LatitudeOriginField() { return *GetNativePointerField<float*>(this, "APrimalWorldSettings.LatitudeOrigin"); }
-	TMap<unsigned int, AActor*>& StructureIDMapField() { return *GetNativePointerField <TMap<unsigned int, AActor*>*>(this, "APrimalWorldSettings.StructureIDMap"); }
+	TMap<unsigned int, AActor*>& StructureIDMapField() { static NativeFieldOffset f{ "AWorldSettings.StructureIDMap" }; return *GetNativePointerField <TMap<unsigned int, AActor*>*>(this, f); }
 
 	// Functions
 
@@ -9123,7 +9138,7 @@ struct USkeletalMeshComponent : USkinnedMeshComponent
 	float& ForcedBlueprintBlendCurrentWeightField() { return *GetNativePointerField<float*>(this, "USkeletalMeshComponent.ForcedBlueprintBlendCurrentWeight"); }
 	float& ForcedBlueprintBlendDurationField() { return *GetNativePointerField<float*>(this, "USkeletalMeshComponent.ForcedBlueprintBlendDuration"); }
 	TArray<FTransform>& ForcedBlueprintBlendCachedBonesField() { return *GetNativePointerField<TArray<FTransform>*>(this, "USkeletalMeshComponent.ForcedBlueprintBlendCachedBones"); }
-	UAnimSequence* SequenceToPlay_DEPRECATEDField() { return GetNativePointerField<UAnimSequence*>(this, "USkeletalMeshComponent.SequenceToPlay_DEPRECATED"); }
+	UAnimSequence* SequenceToPlay_DEPRECATEDField() { static NativeFieldOffset f{ "USkeletalMeshComponent.SequenceToPlay_DEPRECATED" }; return *GetNativePointerField<UAnimSequence**>(this, f); }
 	float& DefaultPosition_DEPRECATEDField() { return *GetNativePointerField<float*>(this, "USkeletalMeshComponent.DefaultPosition_DEPRECATED"); }
 	float& DefaultPlayRate_DEPRECATEDField() { return *GetNativePointerField<float*>(this, "USkeletalMeshComponent.DefaultPlayRate_DEPRECATED"); }
 	int& TickingModulusField() { return *GetNativePointerField<int*>(this, "USkeletalMeshComponent.TickingModulus"); }

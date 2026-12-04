@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -407,10 +408,16 @@ namespace ArkApi
 				return false;
 			}
 
-			FItemNetInfo* info = static_cast<FItemNetInfo*>(FMemory::Malloc(0x400));
-			RtlSecureZeroMemory(info, 0x400);
+			FItemNetInfo info;
+			if (!item->GetItemNetInfo(&info, false))
+				return false;
 
-			item->GetItemNetInfo(info, false);
+			const auto destroy_info = [](FItemNetInfo* data)
+			{
+				static NativeFunction destroy{ "FItemNetInfo.~FItemNetInfo" };
+				NativeCall<void>(data, destroy);
+			};
+			const std::unique_ptr<FItemNetInfo, decltype(destroy_info)> info_lifetime(&info, destroy_info);
 
 			TSubclassOf<ADroppedItem> archetype_dropped;
 			archetype_dropped.uClass = reinterpret_cast<UClass*>(object);
@@ -418,11 +425,8 @@ namespace ArkApi
 			FVector zero_vector{ 0, 0, 0 };
 			FRotator rot{ 0, 0, 0 };
 
-			ADroppedItem* dropped = UPrimalInventoryComponent::StaticDropItem(player, info, archetype_dropped, &rot, true, &pos, &rot, true,
+			ADroppedItem* dropped = UPrimalInventoryComponent::StaticDropItem(player, &info, archetype_dropped, &rot, true, &pos, &rot, true,
 				false, false, true, nullptr, &zero_vector, nullptr, life_span);
-
-			NativeCall<void>(info, "FItemNetInfo.~FItemNetInfo");
-			FMemory::Free(info);
 
 			return dropped != nullptr;
 		}
