@@ -1640,8 +1640,9 @@ public:
 			const auto formatted_msg = fmt::format(format, std::forward<Args>(args)...);
 			return FString(formatted_msg.c_str());
 		}
-		catch (const fmt::FormatError&)
+		catch (...)
 		{
+			// bad format string, keep the raw text
 			return FString(format);
 		}
 	}
