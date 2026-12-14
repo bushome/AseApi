@@ -64,6 +64,10 @@ The x64 build keeps all 91 imports from the official `ArkApi.lib`. The pre-Aquat
 
 Run the standalone crash diagnostics tests from an x64 Developer PowerShell with `./tests/Run-CrashDiagnostics.ps1`.
 
+## AI assistance
+
+The code reviews and the changes in this fork were done with the help of AI models: Claude Opus 5.5 and GPT 6.2 Sol. Every change is checked and tested on a test server before release; the steps to check them yourself are in [docs/changes](docs/changes/README.md).
+
 ## History and credits
 
 AseApi is published upstream by the `ArkServerApi` organization and descends from the original ASE Server API by Michidu ([Michidu/ARK-Server-API](https://github.com/Michidu/ARK-Server-API)). This fork builds on their work; changes by other contributors are credited on their pages in [docs/changes](docs/changes/README.md).
