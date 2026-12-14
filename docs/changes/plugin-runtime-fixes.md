@@ -22,6 +22,14 @@
 
 Exports are kept, so existing plugin binaries keep loading. Plugins rebuilt against these headers get the corrected declarations; source that uses a deprecated declaration still compiles and is reported once at run time.
 
+## How to verify it yourself
+
+Run on a test server, never live. Our runs used the ASE dedicated server (Aquatica, `version.txt` 358.24; the pre-Aquatica checks on Steam build 13834083) with AseApi 3.56; the steps hold on any build where the functions involved are unchanged.
+
+1. **Cleanup on unload:** load a plugin that registers a chat or console command and a timer, then `plugins.unload <name>`. On the fork the command answers as unknown and the timer stops; on stock 3.56 the command stays registered and calls into the unloaded plugin (the server can crash when it's used).
+2. **Deprecated declarations:** a plugin built against these headers that uses a declaration kept as deprecated logs one line naming the plugin and the declaration, once.
+3. **New settings:** each new `config.json` setting defaults to the old behaviour; for example, `"VerifyHttpsCertificates": true` makes HTTPS requests check certificates, and a request to a host with a bad certificate then fails with a logged error.
+
 ## Testing
 
 Tested on the Aquatica line, where it runs on every live map: see [AseApi-Aquatica](https://github.com/bushome/AseApi-Aquatica/blob/main/docs/changes/plugin-runtime-fixes.md). On this line, the build keeps all 91 imports of the official `ArkApi.lib`, and the pre-Aquatica PDB resolved all 14 core hook targets. Server and in-game tests of this line's own `version.dll` are pending.
