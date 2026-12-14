@@ -1,16 +1,49 @@
-# AseApi for Pre-Aquatica
+# AseApi (pre-Aquatica)
 
-This maintenance fork of [ArkServerApi/AseApi](https://github.com/ArkServerApi/AseApi) targets the Windows x64 ARK: Survival Evolved dedicated server on Steam's `preaquatica` branch, build `13834083`. Use the matching `ShooterGameServer.exe` and `ShooterGameServer.pdb`. The PDB used to verify the SDK declarations has GUID `FA575DE9-C456-42EC-B8E2-CFADB91AC9C9`, age `1`.
+Server API for **ARK: Survival Evolved** dedicated servers: loads C++ plugins and gives them access to the game's functions and data. This repository targets the Windows x64 ASE dedicated server on Steam's **`preaquatica`** branch, build `13834083`. Use the matching `ShooterGameServer.exe` and `ShooterGameServer.pdb`; the PDB used to verify the SDK declarations has GUID `FA575DE9-C456-42EC-B8E2-CFADB91AC9C9`, age `1`.
 
-Aquatica server builds are maintained in [AseApi-Aquatica](https://github.com/bushome/AseApi-Aquatica).
+This is an independently maintained fork of [ArkServerApi/AseApi](https://github.com/ArkServerApi/AseApi), based on 3.56. It is not affiliated with the ArkServerApi team, and the changes in it are maintained here, separately from the upstream project.
 
-## What's included
+## Which repository to use
 
-- Pre-Aquatica SDK corrections for native layouts and overloads.
-- Cached symbol lookups and fixes for plugin unload, hooks, timers, and HTTP request callbacks.
-- Background console logging, extra crash diagnostics, and pinned vcpkg dependencies.
+| ASE dedicated server build | Repository |
+|---|---|
+| Pre-Aquatica (Steam `preaquatica` branch, build `13834083`) | this one |
+| Aquatica (current Steam build, `version.txt` 358.24) | [bushome/AseApi-Aquatica](https://github.com/bushome/AseApi-Aquatica) |
 
-The API reports version `3.56` and retains the legacy `GetLogSinks` interface used by existing plugins.
+The two lines share the runtime and non-game headers; game declarations are checked against each build's own PDB.
+
+## Changes from AseApi 3.56
+
+Each change has its own page in [docs/changes](docs/changes/README.md) with the problem, the change, compatibility notes and test results.
+
+### Bug fixes and headers
+
+- Declarations checked against the server's PDB, unknown names no longer resolve to an address, cached lookups, plugin registrations removed on unload, plugin callback exceptions caught, pooled request threads (by DGStudiosProduction). [Details](docs/changes/plugin-runtime-fixes.md)
+- SDK declarations matched to the pre-Aquatica PDB; `UProperty` accessors compile in C++17 plugins. [Details](docs/changes/preaquatica-headers.md)
+- `TIndirectArray`, `FCrc::MemCrc32` and `FString::Format` header fixes. [Details](docs/changes/header-safety-fixes.md)
+
+### Plugin compatibility
+
+- Plugins built against these headers also load on the official AseApi; existing plugins are unaffected. [Details](docs/changes/official-api-compat.md)
+
+### Performance
+
+- Console log lines are written on a background thread. No plugin rebuild needed; `"AsyncConsoleLog": false` under `settings` restores the old behaviour. [Details](docs/changes/async-console-log.md)
+
+### Diagnostics
+
+- When the server's crash reporter runs, the API adds exception details, the running plugin callbacks and plugin detours on the stack to `ShooterGame/Binaries/Win64/logs/AseApiCrashContext.log`. `"CrashDiagnostics": false` under `settings` turns it off. [Details](docs/changes/crash-diagnostics.md)
+
+### Dependencies and build
+
+- OpenSSL 4.1.1, POCO and Detours from vcpkg with a pinned baseline; nlohmann/json 3.12.0. [Details](docs/changes/dependencies-and-build.md)
+
+### Known limitation
+
+- The bundled spdlog 0.16.2 / fmt 4.1.0 and the legacy `GetLogSinks` interface stay as they are, so existing plugins keep working. [Details](docs/changes/logging-library.md)
+
+The API reports version `3.56`, so plugins' `MinApiVersion` checks work as before.
 
 ## Build
 
@@ -18,17 +51,23 @@ Open [`version.sln`](version.sln) in Visual Studio 2026 with MSVC `v145` and vcp
 
 The solution writes `version.dll`, `version.pdb`, and `ArkApi.lib` to `x64/Ark/`. It also copies `ArkApi.lib` to `out_lib/` for plugin builds. Build the API before compiling plugins against these headers so the import library matches the SDK.
 
-## Install on a Pre-Aquatica server
+## Install on a pre-Aquatica server
 
 1. Stop the dedicated server.
-2. Place the built `version.dll` in `ShooterGame/Binaries/Win64/` alongside the matching server executable and PDB. The API also loads `msdia140.dll` from this folder. Visual Studio provides it under `DIA SDK/bin/amd64/`.
+2. Place the built `version.dll` in `ShooterGame/Binaries/Win64/` alongside the matching server executable and PDB. The API also loads `msdia140.dll` from this folder. Visual Studio provides it under `DIA SDK/bin/amd64/`, or use [bushome/ASEBinaries](https://github.com/bushome/ASEBinaries).
 3. Keep your existing `config.json` when upgrading. For a fresh install, use the included [`config.json`](config.json).
 4. Start the server and check the API startup log and plugin load messages.
 
-Crash diagnostics append exception details, active plugin callbacks, and registered plugin detours found on the stack to `ShooterGame/Binaries/Win64/logs/AseApiCrashContext.log`. Set `"CrashDiagnostics": false` under `settings` to disable the extra report. Set `"AsyncConsoleLog": false` there to restore synchronous console output.
-
 ## Verification
 
-The x64 candidate retained all 91 imports from the official `ArkApi.lib`. The Pre-Aquatica PDB resolved all 14 core hook targets, and the checked layouts and crash diagnostics tests passed. Pre-Aquatica server startup and in-game plugin testing are pending.
+The x64 build keeps all 91 imports from the official `ArkApi.lib`. The pre-Aquatica PDB resolved all 14 core hook targets, and the checked layouts and crash diagnostics tests passed. Plugins built against these headers loaded on a pre-Aquatica server running the official AseApi. Server and in-game tests of this repository's own `version.dll` are pending.
 
-Run the standalone crash diagnostics tests from x64 Developer PowerShell with `./tests/Run-CrashDiagnostics.ps1`.
+Run the standalone crash diagnostics tests from an x64 Developer PowerShell with `./tests/Run-CrashDiagnostics.ps1`.
+
+## History and credits
+
+AseApi is published upstream by the `ArkServerApi` organization and descends from the original ASE Server API by Michidu ([Michidu/ARK-Server-API](https://github.com/Michidu/ARK-Server-API)). This fork builds on their work; changes by other contributors are credited on their pages in [docs/changes](docs/changes/README.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
