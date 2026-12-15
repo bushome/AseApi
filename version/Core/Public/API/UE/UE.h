@@ -120,27 +120,14 @@ struct FText
 	// Functions
 
 	int CompareTo(FText* Other, ETextComparisonLevel::Type ComparisonLevel) { return NativeCall<int, FText*, ETextComparisonLevel::Type>(this, "FText.CompareTo", Other, ComparisonLevel); }
-#if defined(ATLAS_GAME)
-	FText() { NativeCall<void>(this, "FText.FText"); }
-	FText(FText* Source) { NativeCall<void, FText*>(this, "FText.FText", Source); }
-	FText* operator=(FText* Source) { return NativeCall<FText*, FText*>(this, "FText.operator=", Source); }
-	FText(FString InSourceString) { NativeCall<void, FString>(this, "FText.FText", InSourceString); }
-	FText(FString InSourceString, FString InNamespace, FString InKey, int InFlags) { NativeCall<void, FString, FString, FString, int>(this, "FText.FText", InSourceString, InNamespace, InKey, InFlags); }
-#else
 	FText() { static NativeFunction f{ "FText.FText()" }; NativeCall<void>(this, f); }
 	FText(FText* Source) { static NativeFunction f{ "FText.FText(const FText&)" }; NativeCall<void, FText*>(this, f, Source); }
 	FText* operator=(FText* Source) { static NativeFunction f{ "FText.operator=(const FText&)" }; return NativeCall<FText*, FText*>(this, f, Source); }
 	FText(FString InSourceString) { static NativeFunction f{ "FText.FText(FString)" }; NativeCall<void, FString>(this, f, InSourceString); }
 	FText(FString InSourceString, FString InNamespace, FString InKey, int InFlags) { static NativeFunction f{ "FText.FText(FString,FString,FString,int)" }; NativeCall<void, FString, FString, FString, int>(this, f, InSourceString, InNamespace, InKey, InFlags); }
-#endif
 	static FText* TrimPreceding(FText* result, FText* InText) { return NativeCall<FText*, FText*, FText*>(nullptr, "FText.TrimPreceding", result, InText); }
 	static FText* TrimTrailing(FText* result, FText* InText) { return NativeCall<FText*, FText*, FText*>(nullptr, "FText.TrimTrailing", result, InText); }
 	static FText* TrimPrecedingAndTrailing(FText* result, FText* InText) { return NativeCall<FText*, FText*, FText*>(nullptr, "FText.TrimPrecedingAndTrailing", result, InText); }
-#if defined(ATLAS_GAME)
-	static FText* Format(FText* result, FText* Fmt, FText* v1) { return NativeCall<FText*, FText*, FText*, FText*>(nullptr, "FText.Format", result, Fmt, v1); }
-	static FText* Format(FText* result, FText* Fmt, FText* v1, FText* v2) { return NativeCall<FText*, FText*, FText*, FText*, FText*>(nullptr, "FText.Format", result, Fmt, v1, v2); }
-	static FText* Format(FText* result, FText* Fmt, FText* v1, FText* v2, FText* v3) { return NativeCall<FText*, FText*, FText*, FText*, FText*, FText*>(nullptr, "FText.Format", result, Fmt, v1, v2, v3); }
-#else
 	static FText* Format(FText* result, FText* Fmt, FText* v1) { static NativeFunction f{ "FText.Format(const FText&,const FText&)" }; return NativeCall<FText*, FText*, FText*, FText*>(nullptr, f, result, Fmt, v1); }
 	static FText* Format(FText* result, FText* Fmt, FText* v1, FText* v2) { static NativeFunction f{ "FText.Format(const FText&,const FText&,const FText&)" }; return NativeCall<FText*, FText*, FText*, FText*, FText*>(nullptr, f, result, Fmt, v1, v2); }
 	[[deprecated("the engine has no overload with three values, this formats through the argument list")]] static FText* Format(FText* result, FText* Fmt, FText* v1, FText* v2, FText* v3)
@@ -159,7 +146,6 @@ struct FText
 			NativeCall<void>(&value, f3);
 		return formatted;
 	}
-#endif
 	static bool FindText(FString* Namespace, FString* Key, FText* OutText, FString* const  SourceString) { return NativeCall<bool, FString*, FString*, FText*, FString* const>(nullptr, "FText.FindText", Namespace, Key, OutText, SourceString); }
 	static FText* CreateChronologicalText(FText* result, FString InSourceString) { return NativeCall<FText*, FText*, FString>(nullptr, "FText.CreateChronologicalText", result, InSourceString); }
 	static FText* FromName(FText* result, FName* Val) { return NativeCall<FText*, FText*, FName*>(nullptr, "FText.FromName", result, Val); }
@@ -1013,7 +999,6 @@ struct UNavigationQueryFilter : UObject
 	FNavigationFilterFlags ExcludeFlags;
 };
 
-#ifndef ATLAS_GAME
 // TSet in the engine
 struct FCollisionIgnoreActors : TSet<unsigned int>
 {
@@ -1045,19 +1030,6 @@ struct FCollisionQueryParams
 	bool bReturnPhysicalMaterial = false;
 	FCollisionIgnoreActors IgnoreActors;
 };
-#else
-struct FCollisionQueryParams
-{
-	FName TraceTag;
-	FName OwnerTag;
-	bool bTraceAsyncScene;
-	bool bTraceComplex;
-	bool bFindInitialOverlaps;
-	bool bReturnFaceIndex;
-	bool bReturnPhysicalMaterial;
-	TArray<unsigned int> IgnoreActors;
-};
-#endif
 
 struct FCollisionResponseContainer
 {

@@ -1652,12 +1652,7 @@ public:
 
 FORCEINLINE uint32 GetTypeHash(const FString& Thing)
 {
-#if defined(ATLAS_GAME)
-	uint32 Hash = FCrc::MemCrc32(&Thing, sizeof(FString));
-	return Hash;
-#else
 	return FCrc::Strihash_DEPRECATED(*Thing);
-#endif
 }
 
 template<>
