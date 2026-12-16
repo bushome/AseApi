@@ -13,6 +13,12 @@ This is an independently maintained fork of [ArkServerApi/AseApi](https://github
 
 The two lines share the runtime and non-game headers; game declarations are checked against each build's own PDB.
 
+## Requirement: a current Visual C++ runtime
+
+The API is built with Visual Studio 2026 and needs the x64 Visual C++ runtime, version 14.44 or later, in `ShooterGame\Binaries\Win64`: `msvcp140*.dll`, `vcruntime140*.dll` and `concrt140.dll`, from the latest Visual C++ Redistributable or a Visual Studio 2026 install. The server loads the runtime files in its own folder instead of the system's, and an ASE install can still carry old ones (the `preaquatica` branch ships the 2018 runtime, 14.16).
+
+With a runtime that is too old the server fails to start with `0xc0000142`, and the Windows Application log shows an access violation (`0xc0000005`) in `MSVCP140.dll`. A SteamCMD update with `validate` can put the old files back, so copy the current ones again after each update.
+
 ## Changes from AseApi 3.56
 
 Each change has its own page in [docs/changes](docs/changes/README.md) with the problem, the change, compatibility notes and test results.
@@ -57,7 +63,7 @@ The solution writes `version.dll`, `version.pdb`, and `ArkApi.lib` to `x64/Ark/`
 
 1. Stop the dedicated server.
 2. Place the built `version.dll` in `ShooterGame/Binaries/Win64/` alongside the matching server executable and PDB. The API also loads `msdia140.dll` from this folder. Visual Studio provides it under `DIA SDK/bin/amd64/`, or use [bushome/ASEBinaries](https://github.com/bushome/ASEBinaries).
-3. Replace the Visual C++ runtime files in the same folder (`msvcp140*.dll`, `vcruntime140*.dll`, `concrt140.dll`) with current x64 versions, 14.44 or later, from the latest Visual C++ Redistributable or a Visual Studio 2026 install. The API is built with Visual Studio 2026 and needs a runtime at least that new; the `preaquatica` branch ships the 2018 runtime (14.16), which the server loads instead of the system's. With it, the server fails to start with `0xc0000142`, and the Windows Application log shows an access violation (`0xc0000005`) in `MSVCP140.dll`. A SteamCMD update with `validate` can restore the old files, so copy the new ones again after each update.
+3. Replace the Visual C++ runtime files in the same folder with current x64 versions; see [the requirement above](#requirement-a-current-visual-c-runtime). A stock `preaquatica` install has the 2018 runtime and won't start with the API until they are replaced.
 4. Keep your existing `config.json` when upgrading. For a fresh install, use the included [`config.json`](config.json).
 5. Start the server and check the API startup log and plugin load messages.
 
