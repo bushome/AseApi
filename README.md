@@ -57,8 +57,9 @@ The solution writes `version.dll`, `version.pdb`, and `ArkApi.lib` to `x64/Ark/`
 
 1. Stop the dedicated server.
 2. Place the built `version.dll` in `ShooterGame/Binaries/Win64/` alongside the matching server executable and PDB. The API also loads `msdia140.dll` from this folder. Visual Studio provides it under `DIA SDK/bin/amd64/`, or use [bushome/ASEBinaries](https://github.com/bushome/ASEBinaries).
-3. Keep your existing `config.json` when upgrading. For a fresh install, use the included [`config.json`](config.json).
-4. Start the server and check the API startup log and plugin load messages.
+3. Replace the Visual C++ runtime files in the same folder (`msvcp140*.dll`, `vcruntime140*.dll`, `concrt140.dll`) with current x64 versions, 14.44 or later, from the latest Visual C++ Redistributable or a Visual Studio 2026 install. The API is built with Visual Studio 2026 and needs a runtime at least that new; the `preaquatica` branch ships the 2018 runtime (14.16), which the server loads instead of the system's. With it, the server fails to start with `0xc0000142`, and the Windows Application log shows an access violation (`0xc0000005`) in `MSVCP140.dll`. A SteamCMD update with `validate` can restore the old files, so copy the new ones again after each update.
+4. Keep your existing `config.json` when upgrading. For a fresh install, use the included [`config.json`](config.json).
+5. Start the server and check the API startup log and plugin load messages.
 
 ## Verification
 
