@@ -9,7 +9,7 @@ This is an independently maintained fork of [ArkServerApi/AseApi](https://github
 | ASE dedicated server build | Repository |
 |---|---|
 | Pre-Aquatica (Steam `preaquatica` branch, build `13834083`) | this one |
-| Aquatica (current Steam build, `version.txt` 358.24) | [bushome/AseApi-Aquatica](https://github.com/bushome/AseApi-Aquatica) |
+| Aquatica (current Steam build, v361.7) | [bushome/AseApi-Aquatica](https://github.com/bushome/AseApi-Aquatica) |
 
 The two lines share the runtime and non-game headers; game declarations are checked against each build's own PDB.
 
