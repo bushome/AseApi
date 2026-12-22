@@ -76,7 +76,7 @@ Run the standalone crash diagnostics tests from an x64 Developer PowerShell with
 
 ## AI assistance
 
-The code reviews and the changes in this fork were done with the help of AI models: Claude Opus 5.5 and GPT 6.2 Sol. Every change is tested privately on a separate test server first. Changes shared with the Aquatica line also run on the maintainer's live production cluster (Aquatica), where they get further review under real player load; this pre-Aquatica build itself doesn't run there. The steps to check them yourself are in [docs/changes](docs/changes/README.md).
+The code reviews and the changes in this fork were done with the help of AI models: Claude Opus 5.5 and GPT 6.2 Sol. Work from 2026-12-21 onward uses Claude Opus 5.6 in place of Opus 5.5. Every change is tested privately on a separate test server first. Changes shared with the Aquatica line also run on the maintainer's live production cluster (Aquatica), where they get further review under real player load; this pre-Aquatica build itself doesn't run there. The steps to check them yourself are in [docs/changes](docs/changes/README.md).
 
 The coding conventions and the review and testing process are documented in [bushome/standards](https://github.com/bushome/standards).
 
