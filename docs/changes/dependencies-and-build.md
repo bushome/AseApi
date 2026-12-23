@@ -12,6 +12,7 @@
 - Visual Studio 2026 (v145 toolset), configuration `Ark|x64`, vcpkg manifest mode with the `x64-windows-static-md` triplet.
 - The solution writes `version.dll`, `version.pdb` and `ArkApi.lib` to `x64/Ark/` and copies `ArkApi.lib` to `out_lib/` for plugin builds. Its exports keep all 91 imports of the official 3.56 `ArkApi.lib`.
 - The startup log shows the fork build (`3.56-pa.<n>`) on the line after `ARK: Server Api V3.56`.
+- `version.dll` carries version information (Properties > Details in Explorer), generated at build time from the fork build label. Build `3.56-pa.1` has product version `3.56-pa.1` and file version `3.56.0.1`.
 
 ## Compatibility
 
@@ -24,3 +25,4 @@ Run on a test server, never live. Our runs used the ASE dedicated server (Aquati
 1. OpenSSL: `Select-String -Path version.dll -Pattern 'OpenSSL 4' -SimpleMatch` finds the version string; `OpenSSL 1.1.1` doesn't.
 2. HTTPS: with `"VerifyHttpsCertificates": true`, the startup log reports the root certificates it loaded, and plugin webhooks post without certificate errors.
 3. Startup log: the line after `ARK: Server Api V3.56` shows the fork build.
+4. File version: `(Get-Item version.dll).VersionInfo.ProductVersion` in PowerShell shows the same build label.
