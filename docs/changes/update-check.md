@@ -47,4 +47,4 @@ On 24 December 2026 (server time) the Aquatica build, 3.56-bb.4, ran on the ASE 
 
 The same day this repository's build, 3.56-pa.3, ran on a pre-Aquatica test server (v358.24, 24 plugins). With the settings missing from `config.json`, the log said that the check is off and how to turn it on. With the check on, a copy relabelled 3.56-pa.1 logged that 3.56-pa.2 is available, with the link to this repository.
 
-Not run yet: the Discord message from a server.
+With a webhook set, that copy posted the notice to Discord once. After a restart it logged the notice again and posted nothing.
