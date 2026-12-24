@@ -45,4 +45,6 @@ On 24 December 2026 (server time) the Aquatica build, 3.56-bb.4, ran on the ASE 
 - It reported itself as the latest version. The rest of the API log matched the published 3.56-bb.3's.
 - A copy of the same build with its label changed to 3.56-bb.2 logged that 3.56-bb.3 is available, with the link, right after the map had loaded.
 
-Not run yet: the Discord message from a server, and this repository's build.
+The same day this repository's build, 3.56-pa.3, ran on a pre-Aquatica test server (v358.24, 24 plugins). With the settings missing from `config.json`, the log said that the check is off and how to turn it on. With the check on, a copy relabelled 3.56-pa.1 logged that 3.56-pa.2 is available, with the link to this repository.
+
+Not run yet: the Discord message from a server.
