@@ -54,4 +54,4 @@ The loader is the same file in both lines. On 23 December 2026 an Aquatica test 
 
 That build's `ArkApi.lib` made new plugins import the API by number. It was fixed the same day, in the loader's export list and in the way it finds the functions (commit `302f156`). The fixed build was then started on the same server: all 25 plugins loaded with no new warnings, among them an ArkShop linked to its `ArkApi.lib`, which imports all 12 API functions by name.
 
-Not run yet: this repository's build on a pre-Aquatica server.
+This repository's build (`3.56-pa.2`) was started on a pre-Aquatica test server (v358.24) on 23 December 2026: all 24 plugins loaded, including the two protected with Themida, and the API log matched the previous build's except for the build label and the new list of plugins. The missing-file check and the logging measurement were only run on the Aquatica server.
