@@ -33,6 +33,7 @@ Each change has its own page in [docs/changes](docs/changes/README.md) with the 
 
 ### Plugin compatibility
 
+- `version.dll` is now a small loader, and the API is `ArkApi\AseApi.dll`. Existing plugins need no rebuild; both files are needed. [Details](docs/changes/loader-split.md)
 - Plugins built against these headers also load on the official AseApi; existing plugins are unaffected. [Details](docs/changes/official-api-compat.md)
 
 ### Performance
@@ -58,12 +59,12 @@ The API reports version `3.56`, so plugins' `MinApiVersion` checks work as befor
 
 Open [`version.sln`](version.sln) in Visual Studio 2026 with MSVC `v145` and vcpkg manifest support. Build **Ark | x64**. The project resolves dependencies through the `x64-windows-static-md` triplet.
 
-The solution writes `version.dll`, `version.pdb`, and `ArkApi.lib` to `x64/Ark/`. It also copies `ArkApi.lib` to `out_lib/` for plugin builds. Build the API before compiling plugins against these headers so the import library matches the SDK.
+`version.sln` builds the API (`version/AseApi.vcxproj`) and then the loader (`loader/AseApiLoader.vcxproj`). It writes `version.dll`, `AseApi.dll`, their `.pdb` files, `ArkApi.lib` and `AseApi.lib` to `x64/Ark/`, and copies both libraries to `out_lib/` for plugin builds. Build the API before compiling plugins against these headers so the import library matches the SDK.
 
 ## Install on a pre-Aquatica server
 
 1. Stop the dedicated server.
-2. Place the built `version.dll` in `ShooterGame/Binaries/Win64/` alongside the matching server executable and PDB. The API also loads `msdia140.dll` from this folder. Visual Studio provides it under `DIA SDK/bin/amd64/`, or use [bushome/ASEBinaries](https://github.com/bushome/ASEBinaries).
+2. Place the built `version.dll` in `ShooterGame/Binaries/Win64/` alongside the matching server executable and PDB, and `AseApi.dll` in the `ArkApi` folder there. Both are needed: `version.dll` is the loader, `AseApi.dll` the API. The API also loads `msdia140.dll` from `Win64`. Visual Studio provides it under `DIA SDK/bin/amd64/`, or use [bushome/ASEBinaries](https://github.com/bushome/ASEBinaries).
 3. Replace the Visual C++ runtime files in the same folder with current x64 versions; see [the requirement above](#requirement-a-current-visual-c-runtime). A stock `preaquatica` install has the 2018 runtime and won't start with the API until they are replaced.
 4. Keep your existing `config.json` when upgrading. For a fresh install, use the included [`config.json`](config.json).
 5. Start the server and check the API startup log and plugin load messages.
