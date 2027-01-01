@@ -21,7 +21,7 @@ namespace API
 {
 	constexpr float api_version = 3.56f;
 	// Fork release label. api_version stays at upstream's number so plugins' MinApiVersion checks keep their meaning.
-	constexpr const char* fork_build = "3.56-pa.3";
+	constexpr const char* fork_build = "3.56-pa.4";
 	constexpr const char* repository = "bushome/AseApi";
 
 	ArkBaseApi::ArkBaseApi()

@@ -5,6 +5,7 @@
 ## Dependencies
 
 - OpenSSL 4.1.1 from an overlay port in `version/vcpkg_overlay_ports/openssl`, POCO with `netssl`, and Detours, all from vcpkg in manifest mode with a pinned baseline, instead of the prebuilt libraries that were bundled before.
+- PCRE2 10.50, pinned in the vcpkg manifest for POCO's regular expression support.
 - nlohmann/json 3.12.0.
 
 ## Build
